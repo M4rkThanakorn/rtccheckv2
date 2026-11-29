@@ -107,9 +107,11 @@ label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px;font-weigh
 // ===== ใส่ URL ของ Apps Script Web App ตรงนี้ (ขั้นตอนอยู่ในคู่มือ) =====
 const API = 'https://script.google.com/macros/s/AKfycbyGpMJOgqSqZAGvUp-0K68tWKFh9OxmN73lnoTMjSldgnUUGBKU8row7y5VNzQsB2vP0w/exec';
 // ======================================================================
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+window.onerror=(m,s,l)=>{const d=document.getElementById('main');if(d)d.innerHTML='<div class="card" style="color:#8d2118"><b>เกิดข้อผิดพลาด</b><br>'+String(m).replace(/</g,'&lt;')+' (บรรทัด '+l+')</div>'};
 const BR = {stadium:'สนามกีฬาแห่งชาติ', siam:'สยาม'};
 const TABS = [['home','ภาพรวม'],['r30','RTC 30%'],['r50','RTC 50%'],['exp','หมดอายุ'],['add','บันทึกของ'],['prod','สินค้า']];
-const S = {branch:localStorage.getItem('br')||'stadium', tab:'home', products:{}, lots:[], q:'', showDone:false, edit:null};
+const S = {branch:LS.get('br')||'stadium', tab:'home', products:{}, lots:[], q:'', showDone:false, edit:null};
 const $ = id => document.getElementById(id);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -127,9 +129,9 @@ function items(k){
    .sort((a,b)=>a.d-b.d);
 }
 const pending = k => items(k).filter(i=>!i.done).length;
-function save(){localStorage.setItem('c_'+S.branch,JSON.stringify({p:S.products,l:S.lots}))}
+function save(){LS.set('c_'+S.branch,JSON.stringify({p:S.products,l:S.lots}))}
 async function load(){
-  const c=JSON.parse(localStorage.getItem('c_'+S.branch)||'null');
+  const c=(()=>{try{return JSON.parse(LS.get('c_'+S.branch)||'null')}catch(e){return null}})();
   if(c){S.products=c.p;S.lots=c.l;render()} else {S.products={};S.lots=[];render()}
   if(!API){$('sync').textContent='ยังไม่ได้เชื่อมต่อ Google Sheet';return}
   $('sync').textContent='กำลังอัปเดต…';
@@ -229,7 +231,7 @@ function print_(ks){
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-b],[data-t],[data-print],[data-mark],[data-del],[data-edit],#addLot,#savePrd');if(!t)return;
   const d=t.dataset;
-  if(d.b){S.branch=d.b;localStorage.setItem('br',d.b);load()}
+  if(d.b){S.branch=d.b;LS.set('br',d.b);load()}
   else if(d.t){e.preventDefault();S.tab=d.t;if(d.bc)S.edit={b:d.bc};render()}
   else if(d.print)print_(d.print.split(','));
   else if(d.mark){const l=S.lots.find(x=>x.id===d.mark);l[d.f]=+d.v?new Date().toISOString():'';save();render();post({action:'mark',id:l.id,field:d.f,value:+d.v})}
